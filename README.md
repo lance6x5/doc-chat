@@ -127,7 +127,9 @@ Unit tests (Vitest) cover the pipeline with plain data, mocks and fixed fixture 
 - **Answers:** prompt assembly (only retrieved passages, labels with file/page/heading, quote-block escaping), citation mapping (`[1]`, `[1, 2]`, `[1][2]`, unknown numbers), "not found" detection, the full pipeline with a mocked embedder and model (including "nothing relevant → no model call → I couldn't find that in your documents"), and the exact BYOK request preview.
 - Settings, routing, CSP (exact hosts, every WebLLM URL allowed), WebLLM config pinning (commit + SRI), model-cache grouping, backups (vector round trip, validation), FAQ JSON-LD, feedback URLs, and the reused provider suite (request builders, stream parsers, error mapping, key isolation).
 
-**Not tested on the build machine:** real embedding and WebLLM inference, because its network returns 403 for huggingface.co. Ingestion and keyword search were exercised on the live site; see CHANGELOG.
+**Live check (headless Chrome on the deployed site):** PDF, DOCX, Markdown and TXT ingestion with page and heading tracking, keyword search, the pipeline panel with the exact prompt, Open in context, the local "I couldn't find that in your documents" answer, the BYOK no-key state, routes, installability and the 375px layout all worked; the only network hosts contacted were the site itself and huggingface.co.
+
+**Not tested:** real embedding and WebLLM inference, semantic/hybrid search on real vectors, and real BYOK calls. The build machine's network returns 403 for huggingface.co (the app correctly reported this and kept keyword search working), and no API key was used.
 
 ## Project structure
 
