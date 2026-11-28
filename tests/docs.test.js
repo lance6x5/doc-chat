@@ -28,10 +28,11 @@ describe('PDF via pdf.js', () => {
         { text: 'Hold the reset button for ten seconds.', size: 11 },
       ],
     ]);
-    const doc = await getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, standardFontDataUrl: STD_FONTS }).promise;
+    const task = getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, standardFontDataUrl: STD_FONTS });
+    const doc = await task.promise;
     const pages = [];
     for (let i = 1; i <= doc.numPages; i++) pages.push({ page: i, items: (await (await doc.getPage(i)).getTextContent()).items });
-    await doc.destroy();
+    await task.destroy();
     const blocks = blocksFromPages(pages);
     expect(blocks).toEqual([
       { type: 'heading', level: 1, text: 'Router Manual', page: 1 },

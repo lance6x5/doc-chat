@@ -27,7 +27,7 @@ export function fileKind(name = '', type = '') {
 
 async function parsePdf(file, onProgress) {
   const { openPdf } = await import('../pdfjs.js');
-  const doc = await openPdf(new Uint8Array(await file.arrayBuffer()));
+  const { doc, close } = await openPdf(new Uint8Array(await file.arrayBuffer()));
   try {
     const pages = [];
     for (let i = 1; i <= doc.numPages; i++) {
@@ -40,7 +40,7 @@ async function parsePdf(file, onProgress) {
     const blocks = blocksFromPages(pages);
     return { blocks, pages: doc.numPages };
   } finally {
-    doc.destroy();
+    close();
   }
 }
 

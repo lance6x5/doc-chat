@@ -19,7 +19,10 @@ export function loadPdfjs() {
   return libPromise;
 }
 
-/** Open a PDF from bytes (a copy is passed because pdf.js detaches the buffer). */
+/**
+ * Open a PDF from bytes (a copy is passed because pdf.js detaches the buffer).
+ * Returns { doc, close }: pdf.js 6 removed PDFDocumentProxy.destroy(), so the loading task is destroyed instead.
+ */
 export async function openPdf(bytes) {
   const lib = await loadPdfjs();
   const task = lib.getDocument({
@@ -31,7 +34,8 @@ export async function openPdf(bytes) {
     standardFontDataUrl: `${BASE}pdfjs/standard_fonts/`,
   });
   try {
-    return await task.promise;
+    const doc = await task.promise;
+    return { doc, close: () => task.destroy() };
   } catch (err) {
     if (err?.name === 'PasswordException') {
       throw new Error('This PDF is password-protected. Remove the password in your PDF reader, then try again.');

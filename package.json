@@ -16,7 +16,7 @@
     "@huggingface/transformers": "^4.3.2",
     "@mlc-ai/web-llm": "0.2.89",
     "mammoth": "^1.13.0",
-    "pdfjs-dist": "^5.7.284",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

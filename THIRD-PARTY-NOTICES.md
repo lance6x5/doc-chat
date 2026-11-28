@@ -9,7 +9,7 @@ Folio bundles or downloads the following third-party software and models. Each k
 | @huggingface/transformers (Transformers.js) | Apache-2.0 | https://github.com/huggingface/transformers.js |
 | onnxruntime-web (self-hosted WASM under `ort/`) | MIT | https://github.com/microsoft/onnxruntime |
 | @mlc-ai/web-llm (incl. TVM runtime and web-tokenizers) | Apache-2.0 | https://github.com/mlc-ai/web-llm |
-| pdfjs-dist (pdf.js; CMaps and standard fonts self-hosted under `pdfjs/`) | Apache-2.0 | https://github.com/mozilla/pdf.js |
+| pdfjs-dist 6 (pdf.js; CMaps and standard fonts self-hosted under `pdfjs/`) | Apache-2.0 | https://github.com/mozilla/pdf.js |
 | mammoth | BSD-2-Clause | https://github.com/mwilliamson/mammoth.js |
 | React, React DOM | MIT | https://github.com/facebook/react |
 | Workbox (via vite-plugin-pwa) | MIT | https://github.com/GoogleChrome/workbox |
