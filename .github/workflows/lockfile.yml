@@ -1,0 +1,27 @@
+name: Generate lockfile (temporary)
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-lock
+          path: package-lock.json
+      - run: npm ls mammoth pdfjs-dist @mlc-ai/web-llm @huggingface/transformers onnxruntime-web || true
+      - run: ls node_modules/mammoth | head -40
+      - run: npm test
+      - run: npm run build
+      - run: ls -la dist dist/assets | head -80

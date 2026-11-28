@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lance6x5.github.io/doc-chat/sitemap.xml

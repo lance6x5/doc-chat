@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Folio">
+  <defs>
+    <linearGradient id="fo-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a8394d"/>
+      <stop offset="1" stop-color="#4f1520"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#fo-bg)"/>
+  <!-- an open folio (your documents) with a gold bookmark marking the passage that answers your question -->
+  <path d="M10 18c8-3 16-3 21 1v31c-5-3.5-13-3.5-21-1z" fill="#fdf6ea"/>
+  <path d="M54 18c-8-3-16-3-21 1v31c5-3.5 13-3.5 21-1z" fill="#fdf6ea"/>
+  <path d="M15 25.5h11M15 30.5h11M15 35.5h11M15 40.5h7M37.5 25.5h5M37.5 30.5h5M37.5 37.5h11M37.5 42.5h7" stroke="#8b2635" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M45 14h6v20l-3-3.2-3 3.2z" fill="#f2b33d"/>
+</svg>
