@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-02
+
+### Security
+- Fixed GHSA-g3hv-75wg-m249 (minimatch, build tooling only): the precache glob used by vite-plugin-pwa / workbox-build now resolves to glob 14.0.7 with minimatch 11.0.10 via npm `overrides` (glob 11 does not work with minimatch 11, so glob itself is lifted).
+- The glob upgrade also clears GHSA-3g3m-2fjr-6pw4 (glob) and GHSA-ghv9-86vm-4v8m (cross-spawn, no longer installed); `npm audit` reports 0 vulnerabilities.
+- Build tooling floors raised to vite ^7.3.8 and vite-plugin-pwa ^1.3.0. No runtime dependency changes; nothing in the shipped app changes apart from the version number.
+
 ## [1.0.0] - 2026-11-27
 
 ### Added
@@ -28,5 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Studio credit in the footer (Silverlight DevTech mark, copyright, license link, "More apps"); LICENSE.md (PolyForm Noncommercial 1.0.0); README License and Trademarks sections; THIRD-PARTY-NOTICES.md.
 - Unit tests for chunking, parsers (plus real pdf.js and mammoth on generated fixtures in CI), vector maths, BM25, semantic/keyword/hybrid retrieval with fixture vectors, prompt assembly, citations, the not-found rule, the mocked end-to-end pipeline, BYOK request previews, settings, routing, CSP, WebLLM pinning, cache grouping, backups, FAQ JSON-LD, feedback URLs and the provider suite.
 
-[Unreleased]: https://github.com/lance6x5/doc-chat/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/lance6x5/doc-chat/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/lance6x5/doc-chat/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lance6x5/doc-chat/releases/tag/v1.0.0
