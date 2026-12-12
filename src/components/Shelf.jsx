@@ -1,4 +1,4 @@
-import { bandStyle } from '../lib/bands.js';
+import { bandStyle, spineTitle } from '../lib/bands.js';
 import { href } from '../lib/router.js';
 
 /** Spine height grows a little with the document's length, like real paperbacks. */
@@ -12,7 +12,7 @@ export function Spine({ doc, embedModel }) {
   const keywordOnly = embedModel && doc.embedModel !== embedModel;
   return (
     <li className={`spine${keywordOnly ? ' keyword-only' : ''}`} style={{ ...bandStyle(doc.id), '--h': `${spineHeight(doc)}px` }}>
-      <span className="spine-title">{doc.name}</span>
+      <span className="spine-title">{spineTitle(doc.name)}</span>
       {keywordOnly && <span className="visually-hidden"> (keywords only)</span>}
     </li>
   );

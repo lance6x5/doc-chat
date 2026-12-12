@@ -240,7 +240,7 @@ kbd { font-family: var(--font-ui); font-size: 0.8em; font-weight: 600; padding: 
 /* The shelf: documents as paperback spines */
 .shelf-wrap { margin: 18px 0 4px; }
 .shelf-caption { margin: 0 0 8px; color: var(--ink-soft); font-size: 0.875rem; }
-.shelf { list-style: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 3px; margin: 0; padding: 0 6px; border-bottom: 4px solid var(--shelf); }
+.shelf { width: fit-content; min-width: min(100%, 22rem); max-width: 100%; list-style: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 3px; margin: 0; padding: 0 6px; border-bottom: 4px solid var(--shelf); }
 .spine {
   --band: var(--band-0);
   width: 34px; height: var(--h, 132px); margin-bottom: 0;
@@ -250,7 +250,7 @@ kbd { font-family: var(--font-ui); font-size: 0.8em; font-weight: 600; padding: 
   box-shadow: 0 1px 2px var(--shadow-color);
 }
 .spine-title { writing-mode: vertical-rl; max-height: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--spine-ink); }
-.spine.keyword-only { background: linear-gradient(var(--band) 0 20%, var(--spine-cream) 20% 80%, var(--band) 80% 100%); opacity: 0.8; }
+.spine.keyword-only { outline: 1px dashed var(--rule-strong); outline-offset: 2px; }
 .shelf-more { align-self: center; padding: 0 8px; font-size: 0.875rem; }
 .chip { --band: var(--band-0); display: inline-block; width: 10px; height: 16px; flex: none; vertical-align: -2px; border-radius: 1px; background: linear-gradient(var(--band) 0 30%, var(--spine-cream) 30% 70%, var(--band) 70% 100%); box-shadow: 0 0 0 1px var(--rule); }
 
@@ -440,6 +440,8 @@ kbd { font-family: var(--font-ui); font-size: 0.8em; font-weight: 600; padding: 
   .ask-hint { display: none; }
   .header-inner { padding: 0 12px; gap: 0; }
   .brand { min-height: 48px; }
+  .header-inner .pwa-install-btn { order: 1; }
+  .header-inner nav { order: 2; width: 100%; }
   .nav { width: calc(100% + 24px); margin: 0 -12px; padding: 0 6px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--rule); }
   .nav a { padding: 0 10px; white-space: nowrap; }
   main { padding: 20px 14px 44px; }

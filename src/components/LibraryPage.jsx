@@ -105,7 +105,7 @@ export default function LibraryPage({ titleRef, notify, settings, onSettingsChan
       {current && (
         <div className="panel">
           <h2>
-            Documents in “{current.name}” <span className="small muted">({colDocs.length} documents, {chunkTotal} chunks)</span>
+            Documents in “{current.name}” <span className="small muted">({colDocs.length} document{colDocs.length === 1 ? '' : 's'}, {chunkTotal} chunk{chunkTotal === 1 ? '' : 's'})</span>
           </h2>
           {needEmbed.length > 0 && (
             <p className="warning small">

@@ -25,3 +25,10 @@ export function bandVar(id) {
 export function bandStyle(id) {
   return { '--band': bandVar(id) };
 }
+
+/** Spines show the title without the file extension or the sample prefix, so more of it fits. */
+export function spineTitle(name) {
+  return String(name || '')
+    .replace(/^Sample - /, '')
+    .replace(/\.(pdf|docx|md|markdown|txt|text)$/i, '');
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BAND_COUNT, bandIndex, bandVar, bandStyle } from '../src/lib/bands.js';
+import { BAND_COUNT, bandIndex, bandVar, bandStyle, spineTitle } from '../src/lib/bands.js';
 import { NOTES_KEY, MAX_NOTES, parseNotes, addNote, removeNote, loadNotes, saveNotes, clearNotes, answerWithFootnotes } from '../src/lib/notes.js';
 import { SAMPLE_TEXT, SAMPLE_NAME, SAMPLE_QUESTIONS, isSampleDoc } from '../src/lib/sample.js';
 import { parseMarkdown } from '../src/lib/parsers/text.js';
@@ -22,6 +22,13 @@ describe('paperback band colours', () => {
     }
     expect(bandVar('d1')).toBe(`var(--band-${bandIndex('d1')})`);
     expect(bandStyle('d1')).toEqual({ '--band': bandVar('d1') });
+  });
+  it('spine titles drop the file extension and the sample prefix', () => {
+    expect(spineTitle('Employee Handbook 2026.pdf')).toBe('Employee Handbook 2026');
+    expect(spineTitle('Sample - Caring for paperbacks.md')).toBe('Caring for paperbacks');
+    expect(spineTitle('notes.v2.TXT')).toBe('notes.v2');
+    expect(spineTitle('archive.zip')).toBe('archive.zip');
+    expect(spineTitle('Report_pdf')).toBe('Report_pdf');
   });
   it('spreads ids over the palette', () => {
     const used = new Set(Array.from({ length: 200 }, (_, i) => bandIndex(`doc-${i}`)));
