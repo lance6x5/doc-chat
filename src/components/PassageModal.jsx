@@ -35,13 +35,15 @@ export default function PassageModal({ chunk, docName, label, onClose }) {
         <div className="context" tabIndex={0} aria-label="Passage in its document">
           {from > 0 && <span className="muted">… </span>}
           {text.slice(from, chunk.start)}
-          <mark ref={markRef}>{chunk.text}</mark>
+          <mark ref={markRef} className="pencil">
+            {chunk.text}
+          </mark>
           {text.slice(chunk.end, to)}
           {to < text.length && <span className="muted"> …</span>}
         </div>
       ) : (
         <div className="context" tabIndex={0}>
-          <mark>{chunk.text}</mark>
+          <mark className="pencil">{chunk.text}</mark>
           <p className="small muted">The full document text isn't available, so only the passage is shown.</p>
         </div>
       )}

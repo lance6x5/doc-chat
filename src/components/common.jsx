@@ -3,6 +3,7 @@ import { ACCEPT_ATTR } from '../lib/parsers/index.js';
 import { filesFromDataTransfer } from '../hooks.js';
 import { formatBytes } from '../lib/progress.js';
 import { getEmbedModel } from '../lib/models.js';
+import { ShelfArt } from './icons.jsx';
 
 /** "WebGPU" / "WASM" badge with the reason WebGPU isn't used. */
 export function BackendBadge({ device, reason }) {
@@ -83,6 +84,7 @@ export function DropZone({ onFiles, disabled }) {
         onFiles(await filesFromDataTransfer(e.dataTransfer));
       }}
     >
+      <ShelfArt />
       <p>
         <strong>Drop PDF, Word (.docx), Markdown or text files here</strong>, or a whole folder.
       </p>
@@ -130,11 +132,12 @@ export function DropZone({ onFiles, disabled }) {
 const STATUS = { queued: 'Waiting', reading: 'Reading', chunking: 'Splitting into chunks', embedding: 'Creating embeddings', done: 'Done', error: 'Failed', cancelled: 'Cancelled' };
 
 /** Ingestion queue with per-file progress. */
-export function IngestJobs({ ingest }) {
+export function IngestJobs({ ingest, bare = false }) {
   if (!ingest.jobs.length) return null;
+  const Heading = bare ? 'h3' : 'h2';
   return (
-    <div className="panel jobs" aria-live="polite">
-      <h2>Processing</h2>
+    <div className={bare ? 'jobs' : 'panel jobs'} aria-live="polite">
+      <Heading>Processing</Heading>
       <ul className="job-list">
         {ingest.jobs.map((j) => (
           <li key={j.id}>

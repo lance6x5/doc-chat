@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+### Changed
+- A new look: the paperback reading room. Cream book paper and black ink with orange and teal bands in the light theme, and a warm reading-lamp brown with cream text in the dark theme (it follows your system setting). Headings and answers are set in Fraunces, the interface in Commissioner; both fonts are part of the app, so nothing is fetched from the internet.
+- Your documents now stand on a shelf as paperback spines, and the Library shows them as covers. Every document gets its own band colour, and the same colour marks its footnotes and passages, so you can see at a glance which book an answer came from.
+- Answers read like a book page: footnote numbers in the text, footnotes underneath, and a running head that says which collection was searched.
+- Clicking a footnote now jumps to its passage further down the page and underlines it in pencil, instead of opening a dialog. "Read in context" still shows the passage inside its document, underlined the same way.
+- The question you asked sits in the margin beside the answer, like a reader's note.
+- The ask box is calmer: search mode, collection, answer source and learning mode are tucked into "Search options", with a one-line summary of what is selected. The introduction is only shown until you add your first document.
+- Clearer wording for passages ("Relevant" or "Below the cut-off, not used") alongside the scores, and for the "no passages matched" message.
+- Larger touch targets (44 px) for buttons, links in menus and options; icons are now drawn consistently instead of using emoji or text symbols.
+
+### Added
+- Earlier questions: Folio remembers your last 12 questions on this device and shows them in the margin (and as "Ask again" buttons before you ask), so you can ask them again with one click. "Clear earlier questions" and "Reset all data" remove them; they are never sent anywhere or included in backups.
+- A sample book for first-time visitors: "Add the sample book" adds a short guide, *Caring for paperbacks*, with suggested questions to try. It is processed on your device like any other file and can be deleted in the Library.
+- "Copy with sources" copies an answer together with its numbered footnotes.
+- Press "/" anywhere on the Ask page to start typing a question.
+
 ## [1.0.1] - 2026-12-02
 
 ### Security
@@ -35,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Studio credit in the footer (Silverlight DevTech mark, copyright, license link, "More apps"); LICENSE.md (PolyForm Noncommercial 1.0.0); README License and Trademarks sections; THIRD-PARTY-NOTICES.md.
 - Unit tests for chunking, parsers (plus real pdf.js and mammoth on generated fixtures in CI), vector maths, BM25, semantic/keyword/hybrid retrieval with fixture vectors, prompt assembly, citations, the not-found rule, the mocked end-to-end pipeline, BYOK request previews, settings, routing, CSP, WebLLM pinning, cache grouping, backups, FAQ JSON-LD, feedback URLs and the provider suite.
 
-[Unreleased]: https://github.com/lance6x5/doc-chat/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/lance6x5/doc-chat/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/lance6x5/doc-chat/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/lance6x5/doc-chat/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lance6x5/doc-chat/releases/tag/v1.0.0

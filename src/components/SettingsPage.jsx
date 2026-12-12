@@ -7,6 +7,7 @@ import { formatBytes } from '../lib/progress.js';
 import { dumpAll, restoreAll, clearAll } from '../lib/db.js';
 import { buildBackup, parseBackup } from '../lib/library.js';
 import { clearSettings, effectiveMinScore } from '../lib/settings.js';
+import { clearNotes } from '../lib/notes.js';
 import { clampChunking, LIMITS } from '../lib/chunking.js';
 import { downloadText } from '../lib/browser.js';
 import { APP_VERSION } from '../lib/feedback.js';
@@ -282,7 +283,7 @@ function DataPanel({ notify, keyStore, onReset, embedder, llm, library, ingest }
       {confirmReset && (
         <ConfirmDialog
           title="Reset all data?"
-          message="This deletes every collection, document, chunk and embedding, your settings, any remembered API keys and the downloaded models from this browser. Export a backup first if you want to keep anything."
+          message="This deletes every collection, document, chunk and embedding, your settings, your earlier questions, any remembered API keys and the downloaded models from this browser. Export a backup first if you want to keep anything."
           confirmLabel="Delete everything"
           danger
           requireText="RESET"
@@ -294,6 +295,7 @@ function DataPanel({ notify, keyStore, onReset, embedder, llm, library, ingest }
             await clearAll();
             keyStore.forgetAll();
             clearSettings();
+            clearNotes();
             await clearAllModels();
             onReset();
             notify('All data reset');

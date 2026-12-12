@@ -4,18 +4,22 @@ import { maskKey } from '../lib/keyStore.js';
 import { previewText } from '../lib/request.js';
 import { href } from '../lib/router.js';
 import { copyText } from '../lib/browser.js';
+import { answerWithFootnotes } from '../lib/notes.js';
+import { bandStyle } from '../lib/bands.js';
+import { CopyIcon, BookOpenIcon } from './icons.jsx';
 
-/** Answer text with [n] citations rendered as buttons that open the cited passage. */
+/** Answer text with [n] citations set as footnote marks that jump to the cited passage. */
 export function AnswerText({ parsed, onCite }) {
   return (
     <p className="answer-text">
       {parsed.parts.map((p, i) =>
         p.type === 'cite' ? (
-          <button key={i} type="button" className="cite" onClick={() => onCite(p.source)} aria-label={`Source ${p.n}: ${p.source.label}`} title={p.source.label}>
+          <button key={i} type="button" className="fn-ref" onClick={() => onCite(p.source)} aria-label={`Footnote ${p.n}: ${p.source.label}`} title={p.source.label}>
             {p.n}
           </button>
         ) : (
-          <span key={i}>{p.text}</span>
+          // A footnote mark sits right after its word, as in a printed book.
+          <span key={i}>{parsed.parts[i + 1]?.type === 'cite' ? p.text.replace(/s+$/, '') : p.text}</span>
         )
       )}
     </p>
@@ -27,7 +31,7 @@ export function AnswerText({ parsed, onCite }) {
  * "couldn't find" result, and for bring-your-own-key the exact request
  * preview with Send / Stop.
  */
-export default function AnswerPanel({ run, settings, keyStore, byokPreview, onSend, onStop, onCite, notify }) {
+export default function AnswerPanel({ run, settings, keyStore, byokPreview, scopeName = 'all collections', onSend, onStop, onCite, onOpen, notify }) {
   const mode = run.answerMode;
   if (mode === 'search' || !run.question || run.status === 'searching') return null;
   const provider = getProvider(settings.provider);
@@ -36,8 +40,11 @@ export default function AnswerPanel({ run, settings, keyStore, byokPreview, onSe
   const answer = run.answer;
 
   return (
-    <section className="panel answer" aria-labelledby="answer-h" aria-busy={generating}>
-      <h2 id="answer-h">Answer</h2>
+    <section className="book-page answer" aria-labelledby="answer-h" aria-busy={generating}>
+      <div className="running-head">
+        <h2 id="answer-h">Answer</h2>
+        <span>From {scopeName}</span>
+      </div>
       {answer?.local && (
         <>
           <p className="answer-text not-found">{NOT_FOUND}</p>
@@ -122,25 +129,43 @@ export default function AnswerPanel({ run, settings, keyStore, byokPreview, onSe
           {run.stopReason === 'stopped' && <p className="small muted">Stopped.</p>}
           {(run.stopReason === 'max_tokens' || run.stopReason === 'length') && <p className="small muted">The answer hit the max tokens limit.</p>}
           {answer.parsed.cited.length > 0 && (
-            <>
-              <h3 className="sources-h">Sources</h3>
-              <ol className="sources">
+            <div className="footnotes">
+              <h3>Footnotes</h3>
+              <ol>
                 {run.prompt.sources
                   .filter((s) => answer.parsed.cited.includes(s.n))
                   .map((s) => (
-                    <li key={s.n} value={s.n}>
-                      <button type="button" className="link-btn" onClick={() => onCite(s)}>
-                        {s.label}
-                      </button>
+                    <li key={s.n}>
+                      <span className="fn-n" aria-hidden="true">
+                        {s.n}
+                      </span>
+                      <span className="fn-body">
+                        <span className="visually-hidden">Footnote {s.n}: </span>
+                        <button type="button" className="link-btn" onClick={() => onCite(s)}>
+                          <span className="chip" style={bandStyle(s.docId)} aria-hidden="true" /> {s.label}
+                        </button>
+                        <button type="button" className="link-btn small" onClick={() => onOpen(s)}>
+                          Read in context
+                        </button>
+                      </span>
                     </li>
                   ))}
               </ol>
-            </>
+            </div>
           )}
-          <div className="actions start">
+          <div className="page-actions">
             <button type="button" className="btn small-btn" onClick={async () => notify((await copyText(answer.text)) ? 'Answer copied' : 'Copy failed')}>
-              Copy answer
+              <CopyIcon /> Copy answer
             </button>
+            {answer.parsed.cited.length > 0 && (
+              <button
+                type="button"
+                className="btn small-btn"
+                onClick={async () => notify((await copyText(answerWithFootnotes(answer.text, run.prompt.sources, answer.parsed.cited))) ? 'Answer and sources copied' : 'Copy failed')}
+              >
+                <BookOpenIcon /> Copy with sources
+              </button>
+            )}
           </div>
         </>
       )}

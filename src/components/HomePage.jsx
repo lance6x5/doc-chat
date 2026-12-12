@@ -9,9 +9,13 @@ import { previewRequest } from '../lib/request.js';
 import { getLlmModel, getEmbedModel, LLM_MODELS, sizeLabel } from '../lib/models.js';
 import { href } from '../lib/router.js';
 import { FAQ } from '../lib/faq.js';
+import { loadNotes, saveNotes, addNote, clearNotes } from '../lib/notes.js';
+import { sampleFile, isSampleDoc, SAMPLE_QUESTIONS } from '../lib/sample.js';
 import { CollectionSelect, DropZone, EmbedderStatus, IngestJobs } from './common.jsx';
 import AnswerPanel from './AnswerPanel.jsx';
-import ResultsList from './ResultsList.jsx';
+import ResultsList, { passageDomId } from './ResultsList.jsx';
+import Shelf, { Spine } from './Shelf.jsx';
+import { LockIcon, PencilIcon, ChevronIcon } from './icons.jsx';
 import PipelinePanel from './PipelinePanel.jsx';
 import PassageModal from './PassageModal.jsx';
 import Modal from './Modal.jsx';
@@ -73,10 +77,28 @@ export default function HomePage({ titleRef, notify, settings, onSettingsChange,
   const [run, setRun] = useState(IDLE);
   const [open, setOpen] = useState(null); // { chunk, label }
   const [consent, setConsent] = useState(false);
+  const [target, setTarget] = useState(null); // chunk id a footnote jumped to
+  const [notes, setNotes] = useState(loadNotes);
   const abortRef = useRef(null);
+  const inputRef = useRef(null);
   const runRef = useRef(run);
   runRef.current = run;
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // "/" starts a question from anywhere on the page (unless you are typing somewhere else).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (!inputRef.current) return;
+      e.preventDefault();
+      inputRef.current.focus();
+      inputRef.current.select();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   const { collections, docs } = library;
   const names = useMemo(() => new Map(docs.map((d) => [d.id, d.name])), [docs]);
@@ -112,11 +134,18 @@ export default function HomePage({ titleRef, notify, settings, onSettingsChange,
     [llm, settings.llmModel, maxTokens]
   );
 
-  const ask = async (e) => {
+  const ask = async (e, again) => {
     e?.preventDefault();
-    const q = question.trim();
+    const q = String(again ?? question).trim();
     if (!q) return;
+    if (again != null) setQuestion(q);
     abortRef.current?.abort();
+    setTarget(null);
+    setNotes((n) => {
+      const next = addNote(n, q);
+      saveNotes(next);
+      return next;
+    });
     const answerMode = settings.answerMode === 'webllm' && !(gpu.available && settings.webllmAccepted) ? 'search' : settings.answerMode;
     setRun({ ...IDLE, status: 'searching', question: q, answerMode });
     try {
@@ -195,120 +224,233 @@ export default function HomePage({ titleRef, notify, settings, onSettingsChange,
 
   const empty = library.loaded && docs.length === 0;
   const busy = run.status === 'searching' || run.status === 'generating';
+  const scopeName = scope ? collections.find((c) => c.id === scope)?.name || 'this collection' : 'all collections';
+  const modeLabel = (MODES.find(([id]) => id === settings.searchMode) || MODES[0])[1];
+  const answersLabel = settings.answerMode === 'byok' ? `my API key (${provider.shortLabel})` : settings.answerMode === 'webllm' ? 'on-device model' : 'search only';
+  const sampleDoc = docs.find(isSampleDoc);
+  const earlier = notes.filter((n) => n.q.toLowerCase() !== run.question.toLowerCase());
+  const cited = useMemo(() => {
+    const m = new Map();
+    if (run.answer && !run.answer.local && run.prompt) for (const s of run.prompt.sources) if (run.answer.parsed.cited.includes(s.n)) m.set(s.chunk.id, s.n);
+    return m;
+  }, [run.answer, run.prompt]);
+
+  const openSource = (s) => setOpen({ chunk: s.chunk, label: `Footnote ${s.n} · ${docName(s.chunk.docId)}` });
+
+  /** A footnote jumps to its passage below and underlines it in pencil. Falls back to the passage in context. */
+  const jumpTo = (s) => {
+    const el = typeof document !== 'undefined' ? document.getElementById(passageDomId(s.chunk.id)) : null;
+    if (!el) {
+      openSource(s);
+      return;
+    }
+    setTarget(s.chunk.id);
+    const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+    el.focus({ preventScroll: true });
+  };
+
+  const forgetNotes = () => {
+    clearNotes();
+    setNotes([]);
+    notify('Earlier questions cleared');
+  };
+
+  const addSample = () => {
+    ingest.addFiles([sampleFile()], collections[0]?.id);
+    notify('Adding the sample book');
+  };
 
   return (
     <section aria-labelledby="page-title">
-      <div className="hero">
-        <h1 id="page-title" ref={titleRef} tabIndex={-1}>
-          Ask your documents. Privately.
-        </h1>
-        <p className="lead">
-          Search and ask questions about your own PDFs, Word files, Markdown and notes. Folio finds the right passages and answers with citations,
-          and it all runs in your browser. Turn on <strong>Show the pipeline</strong> to see how retrieval-augmented generation (RAG) works.
-        </p>
-        <p className="privacy-badge">
-          <span aria-hidden="true">🔒</span> Your documents never leave this device
-        </p>
-      </div>
-
       {empty ? (
-        <div className="panel">
-          <h2>Start by adding documents</h2>
-          <p className="small">They go into the collection “{collections[0]?.name}”. You can make more collections in the Library.</p>
-          <DropZone onFiles={(files) => ingest.addFiles(files, collections[0]?.id)} disabled={!collections.length} />
-          <EmbedderStatus embedder={embedder} settings={settings} />
-          <IngestJobs ingest={ingest} />
-        </div>
-      ) : (
-        <form className="panel ask" onSubmit={ask} role="search" aria-label="Ask your documents">
-          <div className="ask-row">
-            <div className="field grow">
-              <label htmlFor={`${uid}-q`}>Your question</label>
-              <input
-                id={`${uid}-q`}
-                type="search"
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                placeholder="e.g. How many vacation days carry over?"
-                autoComplete="off"
-                enterKeyHint="search"
-              />
-            </div>
-            <button type="submit" className="btn primary ask-btn" disabled={!question.trim() || busy}>
-              {run.status === 'searching' ? 'Searching…' : 'Ask'}
-            </button>
-          </div>
-          <div className="ask-options">
-            <CollectionSelect id={`${uid}-col`} collections={collections} value={scope} onChange={(v) => onSettingsChange({ collectionId: v })} allowAll label="Search in" />
-            <fieldset className="field">
-              <legend>Search mode</legend>
-              <div className="segmented">
-                {MODES.map(([id, label, hint]) => (
-                  <label key={id} className={settings.searchMode === id ? 'on' : ''} title={hint}>
-                    <input type="radio" name={`${uid}-mode`} value={id} checked={settings.searchMode === id} onChange={() => onSettingsChange({ searchMode: id })} />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="field">
-              <legend>Answers</legend>
-              <div className="segmented">
-                <label className={settings.answerMode === 'search' ? 'on' : ''}>
-                  <input type="radio" name={`${uid}-ans`} checked={settings.answerMode === 'search'} onChange={() => chooseAnswerMode('search')} />
-                  Search only
-                </label>
-                <label className={`${settings.answerMode === 'webllm' ? 'on' : ''}${gpu.available ? '' : ' disabled'}`} title={gpu.available ? 'Runs a small model on your GPU' : gpu.reason}>
-                  <input type="radio" name={`${uid}-ans`} checked={settings.answerMode === 'webllm'} disabled={!gpu.available} onChange={() => chooseAnswerMode('webllm')} />
-                  On-device model
-                </label>
-                <label className={settings.answerMode === 'byok' ? 'on' : ''}>
-                  <input type="radio" name={`${uid}-ans`} checked={settings.answerMode === 'byok'} onChange={() => chooseAnswerMode('byok')} />
-                  My API key
-                </label>
-              </div>
-            </fieldset>
-          </div>
-          {gpu.checked && !gpu.available && <p className="small muted">On-device answers need WebGPU. {gpu.reason} Search and your own API key still work.</p>}
-          {settings.answerMode === 'webllm' && gpu.available && (
-            <div className="small">
-              {llm.state.status === 'loading' && (
-                <>
-                  <p role="status">Loading {getLlmModel(settings.llmModel).label}: {llm.state.text || 'starting…'}</p>
-                  <progress max="1" value={llm.state.progress || 0} aria-label="On-device model download progress" />
-                </>
-              )}
-              {llm.state.status === 'ready' && <p className="muted">{getLlmModel(settings.llmModel).label} is ready on your GPU.</p>}
-              {llm.state.status === 'idle' && (
-                <button type="button" className="btn small-btn" onClick={() => llm.load(settings.llmModel).catch(() => {})}>
-                  Load {getLlmModel(settings.llmModel).label}
-                </button>
-              )}
-              {llm.state.status === 'error' && <p className="error">{llm.state.error}</p>}
-            </div>
-          )}
-          {settings.answerMode === 'byok' && (
-            <p className="small muted">
-              Using {provider.label} ({effectiveModel(settings)}). You'll see exactly what will be sent before anything leaves this device.{' '}
-              <a href={href('settings')}>Change provider or key</a>
+        <>
+          <div className="hero">
+            <h1 id="page-title" ref={titleRef} tabIndex={-1}>
+              Ask your documents. Privately.
+            </h1>
+            <p className="lead">
+              Search and ask questions about your own PDFs, Word files, Markdown and notes. Folio finds the right passages and answers with
+              citations, and it all runs in your browser. Turn on <strong>Show the pipeline</strong> to see how retrieval-augmented generation (RAG)
+              works.
             </p>
-          )}
-          <label className="inline pipeline-toggle">
-            <input type="checkbox" checked={settings.showPipeline} onChange={(e) => onSettingsChange({ showPipeline: e.target.checked })} /> Show the pipeline
-            (learning mode)
-          </label>
-          {keywordOnlyDocs.length > 0 && settings.searchMode !== 'keyword' && (
-            <p className="warning small">
-              {keywordOnlyDocs.length} document{keywordOnlyDocs.length === 1 ? ' has' : 's have'} no embeddings for {getEmbedModel(settings.embedModel).label} yet,
-              so {keywordOnlyDocs.length === 1 ? 'it is' : 'they are'} only found by keywords.{' '}
-              <button type="button" className="link-btn" onClick={() => ingest.embedExisting(keywordOnlyDocs)} disabled={ingest.busy}>
-                Create embeddings now
+            <p className="privacy-line">
+              <LockIcon /> Your documents never leave this device
+            </p>
+          </div>
+          <div className="first-run">
+            <div className="panel">
+              <h2>Start your shelf</h2>
+              <p className="small muted">They go into the collection “{collections[0]?.name}”. You can make more collections in the Library.</p>
+              <DropZone onFiles={(files) => ingest.addFiles(files, collections[0]?.id)} disabled={!collections.length} />
+              <EmbedderStatus embedder={embedder} settings={settings} />
+              <IngestJobs ingest={ingest} bare />
+            </div>
+            <div className="sample-card">
+              <h2>No files to hand?</h2>
+              <div className="sample-cover">
+                <ul className="shelf solo" aria-hidden="true">
+                  <Spine doc={{ id: 'sample', name: 'Caring for paperbacks', chunkCount: 4 }} />
+                </ul>
+                <p className="small">
+                  Add a short sample book, <em>Caring for paperbacks</em>, and ask it a question. It is read on this device like any other file, and you
+                  can delete it from the Library afterwards.
+                </p>
+              </div>
+              <button type="button" className="btn primary" onClick={addSample} disabled={!collections.length || ingest.busy}>
+                Add the sample book
               </button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="hero">
+            <h1 id="page-title" ref={titleRef} tabIndex={-1}>
+              Ask your documents. Privately.
+            </h1>
+            <p className="privacy-line">
+              <LockIcon /> Your documents never leave this device
             </p>
-          )}
-          <EmbedderStatus embedder={embedder} settings={settings} />
-          {ingest.busy && <IngestJobs ingest={ingest} />}
-        </form>
+          </div>
+          <form className="ask" onSubmit={ask} role="search" aria-label="Ask your documents">
+            <div className="ask-row">
+              <div className="field grow">
+                <label htmlFor={`${uid}-q`}>Your question</label>
+                <input
+                  id={`${uid}-q`}
+                  ref={inputRef}
+                  type="search"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  placeholder="e.g. How many vacation days carry over?"
+                  autoComplete="off"
+                  enterKeyHint="search"
+                  aria-keyshortcuts="/"
+                  aria-describedby={`${uid}-hint`}
+                />
+              </div>
+              <button type="submit" className="btn primary ask-btn" disabled={!question.trim() || busy}>
+                {run.status === 'searching' ? 'Searching…' : 'Ask'}
+              </button>
+            </div>
+            <p className="ask-hint small muted" id={`${uid}-hint`}>
+              Press <kbd>/</kbd> to start a question from anywhere on this page.
+            </p>
+
+            {!run.question && notes.length > 0 && (
+              <ul className="notes-strip" aria-label="Earlier questions">
+                <li className="label" aria-hidden="true">
+                  Ask again:
+                </li>
+                {notes.slice(0, 5).map((n) => (
+                  <li key={n.q}>
+                    <button type="button" className="note-chip" onClick={() => ask(null, n.q)} disabled={busy}>
+                      {n.q}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!run.question && notes.length === 0 && sampleDoc && (
+              <ul className="notes-strip" aria-label="Questions to try on the sample book">
+                <li className="label" aria-hidden="true">
+                  Try asking:
+                </li>
+                {SAMPLE_QUESTIONS.map((q) => (
+                  <li key={q}>
+                    <button type="button" className="note-chip" onClick={() => ask(null, q)} disabled={busy}>
+                      {q}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <details className="options">
+              <summary>
+                <ChevronIcon /> Search options
+                <span className="options-sum small">
+                  · {modeLabel} search in {scopeName} · answers: {answersLabel}
+                </span>
+              </summary>
+              <div className="ask-options">
+                <CollectionSelect id={`${uid}-col`} collections={collections} value={scope} onChange={(v) => onSettingsChange({ collectionId: v })} allowAll label="Search in" />
+                <fieldset className="field">
+                  <legend>Search mode</legend>
+                  <div className="segmented">
+                    {MODES.map(([id, label, hint]) => (
+                      <label key={id} className={settings.searchMode === id ? 'on' : ''} title={hint}>
+                        <input type="radio" name={`${uid}-mode`} value={id} checked={settings.searchMode === id} onChange={() => onSettingsChange({ searchMode: id })} />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset className="field">
+                  <legend>Answers</legend>
+                  <div className="segmented">
+                    <label className={settings.answerMode === 'search' ? 'on' : ''}>
+                      <input type="radio" name={`${uid}-ans`} checked={settings.answerMode === 'search'} onChange={() => chooseAnswerMode('search')} />
+                      Search only
+                    </label>
+                    <label className={`${settings.answerMode === 'webllm' ? 'on' : ''}${gpu.available ? '' : ' disabled'}`} title={gpu.available ? 'Runs a small model on your GPU' : gpu.reason}>
+                      <input type="radio" name={`${uid}-ans`} checked={settings.answerMode === 'webllm'} disabled={!gpu.available} onChange={() => chooseAnswerMode('webllm')} />
+                      On-device model
+                    </label>
+                    <label className={settings.answerMode === 'byok' ? 'on' : ''}>
+                      <input type="radio" name={`${uid}-ans`} checked={settings.answerMode === 'byok'} onChange={() => chooseAnswerMode('byok')} />
+                      My API key
+                    </label>
+                  </div>
+                </fieldset>
+              </div>
+              {gpu.checked && !gpu.available && <p className="small muted">On-device answers need WebGPU. {gpu.reason} Search and your own API key still work.</p>}
+              {settings.answerMode === 'byok' && (
+                <p className="small muted">
+                  Using {provider.label} ({effectiveModel(settings)}). You'll see exactly what will be sent before anything leaves this device.{' '}
+                  <a href={href('settings')}>Change provider or key</a>
+                </p>
+              )}
+              <label className="inline pipeline-toggle">
+                <input type="checkbox" checked={settings.showPipeline} onChange={(e) => onSettingsChange({ showPipeline: e.target.checked })} /> Show the
+                pipeline (learning mode)
+              </label>
+            </details>
+
+            {settings.answerMode === 'webllm' && gpu.available && (
+              <div className="small">
+                {llm.state.status === 'loading' && (
+                  <>
+                    <p role="status">
+                      Loading {getLlmModel(settings.llmModel).label}: {llm.state.text || 'starting…'}
+                    </p>
+                    <progress max="1" value={llm.state.progress || 0} aria-label="On-device model download progress" />
+                  </>
+                )}
+                {llm.state.status === 'ready' && <p className="muted">{getLlmModel(settings.llmModel).label} is ready on your GPU.</p>}
+                {llm.state.status === 'idle' && (
+                  <button type="button" className="btn small-btn" onClick={() => llm.load(settings.llmModel).catch(() => {})}>
+                    Load {getLlmModel(settings.llmModel).label}
+                  </button>
+                )}
+                {llm.state.status === 'error' && <p className="error">{llm.state.error}</p>}
+              </div>
+            )}
+            {keywordOnlyDocs.length > 0 && settings.searchMode !== 'keyword' && (
+              <p className="warning small">
+                {keywordOnlyDocs.length} document{keywordOnlyDocs.length === 1 ? ' has' : 's have'} no embeddings for {getEmbedModel(settings.embedModel).label}{' '}
+                yet, so {keywordOnlyDocs.length === 1 ? 'it is' : 'they are'} only found by keywords.{' '}
+                <button type="button" className="link-btn" onClick={() => ingest.embedExisting(keywordOnlyDocs)} disabled={ingest.busy}>
+                  Create embeddings now
+                </button>
+              </p>
+            )}
+            <EmbedderStatus embedder={embedder} settings={settings} />
+            {ingest.jobs.length > 0 && <IngestJobs ingest={ingest} bare />}
+          </form>
+          <Shelf docs={scopeDocs} embedModel={settings.embedModel} scopeName={scopeName} />
+        </>
       )}
 
       {run.status === 'error' && (
@@ -322,16 +464,66 @@ export default function HomePage({ titleRef, notify, settings, onSettingsChange,
         </p>
       )}
 
-      <AnswerPanel
-        run={run}
-        settings={settings}
-        keyStore={keyStore}
-        byokPreview={byokPreview}
-        onSend={sendByok}
-        onStop={stop}
-        onCite={(s) => setOpen({ chunk: s.chunk, label: `Source ${s.n} · ${docName(s.chunk.docId)}` })}
-        notify={notify}
-      />
+      {run.question && (
+        <div className="reading">
+          <aside className="margin-note" aria-label="Your question">
+            <span className="note-label">
+              <PencilIcon /> Your question
+            </span>
+            <blockquote>{run.question}</blockquote>
+          </aside>
+
+          <div className="page-col">
+            {run.status === 'searching' && (
+              <p className="book-page muted" role="status">
+                Searching the shelf…
+              </p>
+            )}
+            <AnswerPanel
+              run={run}
+              settings={settings}
+              keyStore={keyStore}
+              byokPreview={byokPreview}
+              scopeName={scopeName}
+              onSend={sendByok}
+              onStop={stop}
+              onCite={jumpTo}
+              onOpen={openSource}
+              notify={notify}
+            />
+            {run.status !== 'searching' && (
+              <section className="passages" aria-labelledby={`${uid}-res`}>
+                <div className="passages-head">
+                  <h2 id={`${uid}-res`}>Source passages</h2>
+                  <span className="small muted">
+                    {run.mode} search · top {settings.topK}
+                  </span>
+                </div>
+                {run.fellBackToKeyword && !run.embedError && <p className="small muted">These documents have no embeddings yet, so keyword search was used.</p>}
+                <ResultsList run={run} docName={docName} minScore={minScore} cited={cited} target={target} onOpen={(chunk, label) => setOpen({ chunk, label })} />
+              </section>
+            )}
+          </div>
+
+          {earlier.length > 0 && (
+            <nav className="margin-history" aria-labelledby={`${uid}-notes`}>
+              <h2 id={`${uid}-notes`}>Earlier questions</h2>
+              <ul>
+                {earlier.map((n) => (
+                  <li key={n.q}>
+                    <button type="button" className="note-link" onClick={() => ask(null, n.q)} disabled={busy}>
+                      {n.q}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="link-btn" onClick={forgetNotes}>
+                Clear earlier questions
+              </button>
+            </nav>
+          )}
+        </div>
+      )}
 
       {settings.showPipeline && !empty && (
         <PipelinePanel
@@ -348,16 +540,6 @@ export default function HomePage({ titleRef, notify, settings, onSettingsChange,
         />
       )}
 
-      {run.question && run.status !== 'searching' && (
-        <section className="panel" aria-labelledby={`${uid}-res`}>
-          <h2 id={`${uid}-res`}>
-            Passages found <span className="small muted">({run.mode} search, top {settings.topK})</span>
-          </h2>
-          {run.fellBackToKeyword && !run.embedError && <p className="small muted">These documents have no embeddings yet, so keyword search was used.</p>}
-          <ResultsList run={run} docName={docName} minScore={minScore} onOpen={(chunk, label) => setOpen({ chunk, label })} />
-        </section>
-      )}
-
       {open && <PassageModal chunk={open.chunk} docName={docName(open.chunk.docId)} label={open.label} onClose={() => setOpen(null)} />}
       {consent && (
         <WebLlmConsent
@@ -372,39 +554,43 @@ export default function HomePage({ titleRef, notify, settings, onSettingsChange,
       )}
 
       <section className="landing" aria-labelledby="how">
-        <h2 id="how">How it works</h2>
-        <ol className="steps">
-          <li>
-            <strong>Add documents.</strong> PDF, Word, Markdown and text files are read in your browser and split into overlapping passages (chunks),
-            keeping the file name, page and heading of each.
-          </li>
-          <li>
-            <strong>Embed.</strong> A small open-source model turns every passage into a list of numbers that captures its meaning, in a background
-            worker. Everything is saved in this browser.
-          </li>
-          <li>
-            <strong>Ask.</strong> Your question is embedded the same way and compared with every passage (cosine similarity), optionally combined with
-            keyword search.
-          </li>
-          <li>
-            <strong>Answer (optional).</strong> The best passages go to an on-device model, or to your own AI provider after you've reviewed the exact
-            request. Answers cite their sources, and Folio says “I couldn't find that in your documents” instead of guessing.
-          </li>
-        </ol>
-        <p className="small">
-          Index state: {docs.length} document{docs.length === 1 ? '' : 's'}, {docs.filter((d) => d.embedModel === settings.embedModel).length} with
-          embeddings. <a href={href('library')}>Manage the library</a> · <a href={href('about')}>Models and privacy</a>
-        </p>
-        <h2 id="faq">Questions and answers</h2>
-        <div className="faq">
-          {FAQ.map((f) => (
-            <details key={f.q}>
-              <summary>{f.q}</summary>
-              <p>{f.a}</p>
-            </details>
-          ))}
+        <div>
+          <h2 id="how">How it works</h2>
+          <ol className="steps">
+            <li>
+              <strong>Add documents.</strong> PDF, Word, Markdown and text files are read in your browser and split into overlapping passages (chunks),
+              keeping the file name, page and heading of each.
+            </li>
+            <li>
+              <strong>Embed.</strong> A small open-source model turns every passage into a list of numbers that captures its meaning, in a background
+              worker. Everything is saved in this browser.
+            </li>
+            <li>
+              <strong>Ask.</strong> Your question is embedded the same way and compared with every passage (cosine similarity), optionally combined
+              with keyword search.
+            </li>
+            <li>
+              <strong>Answer (optional).</strong> The best passages go to an on-device model, or to your own AI provider after you've reviewed the
+              exact request. Answers cite their sources, and Folio says “I couldn't find that in your documents” instead of guessing.
+            </li>
+          </ol>
+          <p className="small">
+            Index state: {docs.length} document{docs.length === 1 ? '' : 's'}, {docs.filter((d) => d.embedModel === settings.embedModel).length} with
+            embeddings. <a href={href('library')}>Manage the library</a> · <a href={href('about')}>Models and privacy</a>
+          </p>
         </div>
-        <p className="small muted">
+        <div>
+          <h2 id="faq">Questions and answers</h2>
+          <div className="faq">
+            {FAQ.map((f) => (
+              <details key={f.q}>
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+        <p className="small muted wide">
           More private tools: <a href="https://lance6x5.github.io/private-file-toolkit/">Fileward</a> (PDF and image tools, no uploads) ·{' '}
           <a href="https://lance6x5.github.io/prompt-library/">Promptvault</a> (prompt library) · <a href="https://lance6x5.github.io/">all apps</a>
         </p>

@@ -14,6 +14,19 @@ Folio bundles or downloads the following third-party software and models. Each k
 | React, React DOM | MIT | https://github.com/facebook/react |
 | Workbox (via vite-plugin-pwa) | MIT | https://github.com/GoogleChrome/workbox |
 
+## Fonts (self-hosted in `src/fonts/`, latin subset, from the @fontsource 5.3.1 packages)
+
+Both families are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+| File | Family | SHA-256 |
+| --- | --- | --- |
+| fraunces-latin-400-normal.woff2 | Fraunces (Undercase Type) | `e558f39453a9c611908be04294b50dea5f21ae6c49b41c6e47f4115e91f90209` |
+| fraunces-latin-400-italic.woff2 | Fraunces | `475b154af19c6b4ef371db22078b5044a078ce2467e11ef22a7b87f77837caf3` |
+| fraunces-latin-600-normal.woff2 | Fraunces | `3a1de7711d147bad4422825045f87597fd77cca72e7c96d3b0a81735d00dda82` |
+| commissioner-latin-400-normal.woff2 | Commissioner (Kostas Bartsokas) | `c20800a516ea924950a66b72590c9f87e94a2b49db0a7dfaef81bbc7b8960536` |
+| commissioner-latin-500-normal.woff2 | Commissioner | `75bd29d5bb39914fe9f31c389a068028dbbd26b688c70b37d883f8d4d1a612d1` |
+| commissioner-latin-600-normal.woff2 | Commissioner | `72487f9e5ddaf0ec4a24f136e1542d15027bbaf5882fd1b416d59f2e7806725b` |
+
 ## Code reused from sibling projects (same owner, same license)
 
 - Bring-your-own-key provider modules, key store and model picker from Promptvault (`prompt-library`), via Hushscribe (`private-transcriber`).

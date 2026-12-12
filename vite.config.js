@@ -148,8 +148,8 @@ export default defineConfig({
         name: 'Folio – Private Doc Chat',
         short_name: 'Folio',
         description: 'Search and ask questions about your own documents with a RAG pipeline that runs in your browser. No uploads.',
-        theme_color: '#8b2635',
-        background_color: '#fbf7f2',
+        theme_color: '#b0451a',
+        background_color: '#f4ecdc',
         display: 'standalone',
         start_url: BASE,
         scope: BASE,
@@ -162,8 +162,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App shell, the embedding worker (Transformers.js) and pdf.js, so adding documents and searching work offline.
-        globPatterns: ['**/*.{js,mjs,css,html,svg,png,webmanifest}'],
+        // App shell (including the self-hosted fonts), the embedding worker (Transformers.js) and pdf.js, so adding documents and searching work offline.
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,webmanifest,woff2}'],
         // The optional WebLLM worker (large) and the ONNX Runtime WASM are cached on first use instead.
         globIgnores: ['**/og-image.png', 'ort/**', 'pdfjs/**', 'assets/worker-llm*'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,

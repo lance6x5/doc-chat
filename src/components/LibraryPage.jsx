@@ -5,6 +5,7 @@ import { formatBytes } from '../lib/progress.js';
 import { getEmbedModel } from '../lib/models.js';
 import { CollectionSelect, DropZone, EmbedderStatus, IngestJobs } from './common.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
+import { bandStyle } from '../lib/bands.js';
 
 const KIND = { pdf: 'PDF', docx: 'Word', md: 'Markdown', txt: 'Text' };
 
@@ -115,55 +116,44 @@ export default function LibraryPage({ titleRef, notify, settings, onSettingsChan
             </p>
           )}
           {colDocs.length === 0 ? (
-            <p className="muted">No documents yet.</p>
+            <p className="muted">No documents in this collection yet. Drop files above to start its shelf.</p>
           ) : (
-            <div className="table-wrap">
-              <table className="simple-table">
-                <caption className="visually-hidden">Documents in {current.name}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Document</th>
-                    <th scope="col">Chunks</th>
-                    <th scope="col">Search</th>
-                    <th scope="col">
-                      <span className="visually-hidden">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {colDocs.map((d) => (
-                    <tr key={d.id}>
-                      <td>
-                        <span className="doc-name">{d.name}</span>
-                        <br />
-                        <span className="small muted">
-                          {KIND[d.kind] || d.kind}
-                          {d.pages ? ` · ${d.pages} pages` : ''} · {formatBytes(d.size)} · added {new Date(d.addedAt).toLocaleDateString()}
+            <ul className="covers" aria-label={`Documents in ${current.name}`}>
+              {colDocs.map((d) => {
+                const semantic = d.embedModel === model.id;
+                return (
+                  <li key={d.id} className="cover-item">
+                    <article className={`cover${semantic ? '' : ' keyword-only'}`} style={bandStyle(d.id)} aria-label={d.name}>
+                      <div className="cover-band">
+                        <span>{KIND[d.kind] || d.kind}</span>
+                        {d.pages ? <span>{d.pages} pages</span> : null}
+                      </div>
+                      <div className="cover-title">
+                        <h3 className="doc-name">{d.name}</h3>
+                        <p>
+                          {formatBytes(d.size)} · added {new Date(d.addedAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="cover-band bottom">
+                        <span>
+                          {d.chunkCount} passage{d.chunkCount === 1 ? '' : 's'}
+                          {d.chunking ? ` · ${d.chunking.chunkTokens}/${d.chunking.overlapTokens} tokens` : ''}
                         </span>
-                      </td>
-                      <td>
-                        {d.chunkCount}
-                        {d.chunking && (
-                          <span className="small muted">
-                            <br />
-                            {d.chunking.chunkTokens}/{d.chunking.overlapTokens}
-                          </span>
-                        )}
-                      </td>
-                      <td>{d.embedModel === model.id ? <span className="badge badge-ok">Meaning + keywords</span> : <span className="badge badge-kw">Keywords only</span>}</td>
-                      <td className="row-actions">
-                        <button type="button" className="btn small-btn" onClick={() => ingest.reindex([d])} disabled={ingest.busy} aria-label={`Re-process ${d.name}`}>
-                          Re-process
-                        </button>
-                        <button type="button" className="btn small-btn danger" onClick={() => setConfirm({ kind: 'doc', item: d })} disabled={ingest.busy} aria-label={`Delete ${d.name}`}>
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        <span>{semantic ? 'Meaning + keywords' : 'Keywords only'}</span>
+                      </div>
+                    </article>
+                    <div className="cover-actions">
+                      <button type="button" className="btn small-btn" onClick={() => ingest.reindex([d])} disabled={ingest.busy} aria-label={`Re-process ${d.name}`}>
+                        Re-process
+                      </button>
+                      <button type="button" className="btn small-btn danger" onClick={() => setConfirm({ kind: 'doc', item: d })} disabled={ingest.busy} aria-label={`Delete ${d.name}`}>
+                        Delete
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
           {colDocs.length > 0 && (
             <div className="actions start">
